@@ -12,7 +12,7 @@ Mostra a **recarga (cooldown) das suas skills no meio da tela** do Ragnarok Onli
 - O overlay fica "preso" à janela do Ragnarok e acompanha a janela se você movê-la.
 - Banco com as skills das classes de 4ª (e herdadas da 3ª) **em português**, já com a recarga padrão.
 
-> **Como ele funciona:** o programa só *olha a tela*, como um print ou o OBS fariam. Ele **não lê a memória do jogo, não mexe nos arquivos do jogo e não aperta teclas por você**. Mesmo assim, é um programa de terceiros: use por sua conta e risco. Não tem ligação com a Gravity.
+> **Aviso:** o programa **não lê a memória do jogo, não mexe nos arquivos do jogo e não aperta teclas por você**. Mesmo assim, é um programa de terceiros: use por sua conta e risco. Não tem ligação com a Gravity.
 
 <p align="center">
   <a href="https://github.com/tassiocarlini/RO-Cooldown-Overlay/releases/latest/download/RO-Cooldown-Overlay-Windows.zip"><b>⬇️ Baixar para Windows (.zip)</b></a>
@@ -76,6 +76,7 @@ Botão verde **Code** → **Download ZIP**, extraia e abra o **`RO Cooldown Over
 - **Mover ou mudar o tamanho:** clique em **Mover / redimensionar**, arraste a caixa amarela e use a roda do mouse. Clique em **Concluir posição** no fim.
 - **Contador demora a aparecer?** Em *Detecção*, ajuste "Delay global da sua build" para um valor um pouco acima do seu delay pós-conjuração.
 - **Perfis:** crie um perfil por personagem (botão **⋯** ao lado do perfil). Marque "Iniciar automaticamente ao abrir" para não precisar configurar de novo.
+- **Tempo exato pela rede (opcional):** no topo da aba **Buffs**, ligue "Ler o tempo dos buffs pelos pacotes do jogo". O programa lê o aviso que o servidor manda quando o buff começa, então o tempo fica exato. Ele só escuta (não envia nada), só olha os buffs da sua lista e só do seu personagem. Precisa abrir o programa **como administrador**; se o firewall bloquear, o botão **Liberar no firewall** resolve. Nos últimos 10% do tempo a borda do ícone fica vermelha.
 - **Sons de aviso:** na aba **Sons**, escolha o som de skill pronta e de buff acabando e o volume, e um som diferente (ou nenhum) para cada skill e buff. Em **Meus sons** você adiciona seus próprios arquivos `.mp3` ou `.wav`, ou cola o link de qualquer som do [MyInstants](https://www.myinstants.com) (o botão **Jungle** já baixa um com um clique).
 - **Cronômetro do recall:** na aba **Cronômetro**, ligue a caixinha de contagem (padrão 3:00). Ela fica por cima do jogo, separada das skills; o botão redondo reinicia a contagem. Nos últimos segundos os números piscam e toca "Recall" (voz feminina ou masculina) ou o som que você escolher, e outro som quando zerar.
 - **Mudou a barra de lugar?** O programa procura os ícones sozinho. Se quiser forçar, clique em **Procurar na tela**.

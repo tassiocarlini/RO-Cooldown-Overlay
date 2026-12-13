@@ -21,5 +21,6 @@ build/
 dist/
 *.spec
 diagnostico_ap/
+diagnostico_rede/
 sons/
 meus_sons/

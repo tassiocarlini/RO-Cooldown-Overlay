@@ -1,7 +1,7 @@
 # RO Cooldown Overlay
 
-Overlay de recargas para Ragnarok Online LATAM (Python + tkinter, Windows). Só olha a tela:
-nunca ler memória do jogo nem enviar teclas.
+Overlay de recargas para Ragnarok Online LATAM (Python + tkinter, Windows). Nunca ler memória
+do jogo nem enviar teclas.
 
 ## Onde fica cada coisa
 - `ro_cooldown_overlay.py`: só a porta de entrada (e baixa `rocd/` se faltar). Não pôr código aqui.

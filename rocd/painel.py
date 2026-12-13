@@ -29,11 +29,13 @@ from .aba_skills import AbaSkills
 from .aba_avancado import AbaAvancado
 from .aba_sons import AbaSons
 from .aba_cronometro import AbaCronometro
+from .aba_rede import AbaRede
+from .rede import Rede
 
 
 # =============================================================== painel
 
-class Painel(AbaSkills, AbaBuffs, AbaSons, AbaCronometro, AbaAvancado):
+class Painel(AbaSkills, AbaBuffs, AbaRede, AbaSons, AbaCronometro, AbaAvancado):
     COR_ESTADO = {"ok": COR["verde"], "alerta": COR["ouro"], "erro": COR["vermelho"],
                   "neutro": COR["mudo"]}
     LARG_ESTADO = 128               # largura da etiqueta de estado (cabe "Jogo não encontrado")
@@ -72,6 +74,8 @@ class Painel(AbaSkills, AbaBuffs, AbaSons, AbaCronometro, AbaAvancado):
         if self.rag.ligado:
             self.rag.pedir("nomes", None, "nomes")
 
+        self.rede = Rede()                                 # tempo dos buffs pela rede (opcional)
+        self.rede.ligar(self.app_cfg.get("rede_buffs", False))
         self.overlay = Overlay(root, self)
         self.cronometro = Cronometro(root, self)
         self.ultimo_local = UltimoLocal(root, self)
@@ -858,6 +862,8 @@ class Painel(AbaSkills, AbaBuffs, AbaSons, AbaCronometro, AbaAvancado):
             return "Parado", "neutro", ""
         if ov.geo is None and ov.estado_jogo:
             return self._estado_jogo(ov.estado_jogo)
+        if bf.get("_rede"):
+            return "Ativo · rede", "ok", "Tempo exato vindo do servidor do jogo."
         detalhe = f"Semelhança com o ícone: {bf['_score']:.2f}"
         vs = bf.get("variantes", [])
         if any(v.startswith("buff_site_") for v in vs):
@@ -1151,6 +1157,10 @@ class Painel(AbaSkills, AbaBuffs, AbaSons, AbaCronometro, AbaAvancado):
                 else:
                     t = "AP: não consigo ler"
                 self.lbl_ap.config(text=t)
+        except tk.TclError:
+            pass
+        try:
+            self.atualizar_rede_ui()
         except tk.TclError:
             pass
         try:

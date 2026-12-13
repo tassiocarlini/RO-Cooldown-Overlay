@@ -1,4 +1,4 @@
-RO Cooldown Overlay - v1.0.45
+RO Cooldown Overlay - v1.0.46
 ============================
 
 COMO ABRIR
@@ -19,7 +19,7 @@ PROBLEMAS?
   log.txt e erro.log para quem te passou o programa.
 
 AVISO
-  O programa apenas olha a tela (como um print). Ele nao le a memoria
+  O programa nao le a memoria
   do jogo, nao altera arquivos do jogo e nao aperta teclas.
   Mesmo assim, e um programa de terceiros: use por sua conta e risco.
   Nao tem ligacao com a Gravity.

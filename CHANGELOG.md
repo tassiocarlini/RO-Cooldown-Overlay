@@ -1,5 +1,13 @@
 # Mudanças
 
+## v1.0.46
+- Novo: tempo exato dos buffs pela rede, no topo da aba Buffs ("Ler o tempo dos buffs pelos pacotes do jogo"). Ligado, o programa lê o aviso que o servidor do jogo manda quando um buff começa (com a duração em milissegundos) e o tempo no ícone fica exato, sem depender da coluna "Duração" nem do relógio do ícone. Só escuta: não envia nada e não mexe no jogo. Vem desligado.
+- Só olha os buffs da sua lista e só do seu personagem; o resto (chat, outros jogadores, monstros) é descartado sem ser guardado. O personagem é reconhecido sozinho quando um buff da lista aparece na tela e chega pela rede ao mesmo tempo (ou ao trocar de mapa) e fica salvo no perfil. Botão "Reconhecer de novo" se trocar de personagem.
+- Precisa abrir o programa como administrador. Se não estiver, a caixa avisa em vermelho e tem o botão "Abrir como administrador". Se o Firewall do Windows bloquear a leitura, ela avisa e o botão "Liberar no firewall" cria a regra só para o programa e só para os servidores do jogo.
+- A etiqueta do buff mostra "Ativo · rede" quando o tempo vem do servidor. Sem a leitura pela rede, tudo funciona como antes (pela tela).
+- Novo: nos últimos 10% do tempo de um buff, a borda do ícone fica vermelha.
+- Corrigido: buff escolhido pelo nome cujo ícone não existe no ragassets (ex.: Kaite, Kaizel) ficava em "Baixando…" para sempre. Agora o ícone é pedido de novo à Divine Pride toda vez que o perfil abre.
+
 ## v1.0.45
 - Novo: transparência do overlay, na aba Aparência. O deslizante "Transparência do overlay" vai de 0% (sólido) a 85%: quanto maior, mais você enxerga o jogo por trás dos ícones, dos números e da barra de AP. Fica salvo em cada perfil. No modo mover o overlay continua sólido, para a caixa amarela aparecer bem.
 - Aba Aparência mais organizada: cada assunto fica numa caixa própria com título (Tamanho e fila dos ícones, Estilo dos ícones, Posição na tela, Transparência, Quando mostrar, Barra de AP).

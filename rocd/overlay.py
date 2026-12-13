@@ -29,6 +29,9 @@ from .sons import Sons
 # Relógio do ícone de buff: as últimas leituras precisam concordar até max(10 s, 3% da duração)
 RELOGIO_TOL, RELOGIO_TOL_MIN = 0.03, 10.0
 
+# Buff nos últimos 10% do tempo: borda do ícone fica vermelha
+BUFF_FINAL = 0.10
+
 # Quadros seguidos sem o rótulo "AP" no lugar guardado antes de procurar na tela toda (0,25 s cada)
 AP_FALHAS_ROTULO = 3
 
@@ -182,7 +185,22 @@ class Overlay:
                     bf.setdefault("_tmpls_b", []).append(branco_m)
                     bf["_arte"].append(arte_do_icone(im))
             bf.update(_ativo=False, _visto=-99.0, _desde=0.0, _score=0.0, _cliente=None,
-                      _relogio=[])
+                      _relogio=[], _rede=False)
+            if not bf["_imgs"]:
+                # buff "pelo nome" ainda sem ícone (ex.: o ragassets não tinha): pede de novo a
+                # cada abertura; sem isso ficava em "Baixando…" para sempre
+                for chave_efst, eid in bf.get("efst") or []:
+                    if not self.painel.icone_buff(eid):
+                        self._pedir_icone(eid, "status", id(bf), chave_efst)
+        # personagem da rede: só troca quando muda de perfil. Este método roda de novo no meio da
+        # sessão (ícone novo, etc.) e não pode apagar o personagem que acabou de ser reconhecido.
+        rede = self.painel.rede
+        if getattr(self, "_perfil_rede", None) is not perfil:
+            self._perfil_rede = perfil
+            if rede.aid != perfil.get("aid_rede"):
+                rede.definir_aid(perfil.get("aid_rede"))
+        elif rede.aid and not perfil.get("aid_rede"):
+            perfil["aid_rede"] = rede.aid
         self.preparar_imagens()
         self.calcular_caixa()
         self.relayout()
@@ -863,11 +881,25 @@ class Overlay:
                           if regiao else None)
         res = self._buff_res
         pausa = self._buffs_em_pausa(agora, pode_ler)
+        rede = self.painel.rede
+        usar_rede = rede.ligada and self.ativo
+        if usar_rede:
+            rede.hwnd = self.jogo.hwnd
+            rede.filtro = frozenset(e for b in self.buffs for _, e in b.get("efst") or [])
+            if rede.aid and rede.aid != self.perfil.get("aid_rede"):
+                self.perfil["aid_rede"] = rede.aid
+                self.painel.salvar_depois()
         for b in self.buffs:
             r = res.get(id(b))
+            ids = {e for _, e in b.get("efst") or []}
+            ev = rede.buff(ids) if usar_rede and ids and rede.aid else None
+            # rede_on: o servidor disse que o buff está ativo; rede_off: acabou há pouco
+            # (a tela ainda pode mostrar o ícone por um instante: vale o que a rede disse)
+            rede_on = bool(ev and ev[1] and (ev[3] is None or ev[3] > agora))
+            rede_off = bool(ev and not rede_on and agora - (ev[3] or ev[0]) < BUFF_TOLERANCIA + 1)
             if r:
                 b["_score"] = r[0]
-                if r[0] >= LIMIAR_BUFF:
+                if r[0] >= LIMIAR_BUFF and not rede_off:
                     b["_visto"] = max(b["_visto"], r[1])
                     b["_cliente"] = res.get("hwnd")
                     b["_var_atual"] = r[2]          # qual versão do ícone está na tela
@@ -875,7 +907,11 @@ class Overlay:
                         self._trocar_por_real(b, r[2], r[3])
             # outro cliente em foco (ex.: o mercador): o buff é do personagem onde foi visto
             outro = b.get("_cliente") not in (None, hwnd) and user32.IsWindow(b["_cliente"])
-            if (pausa or outro) and b["_ativo"]:
+            if rede_on:
+                b["_visto"] = agora
+            elif rede_off:
+                b["_visto"] = -99.0
+            elif (pausa or outro) and b["_ativo"]:
                 # não dá para ver a tela: segura o buff (e dá um tempo para os ícones voltarem)
                 b["_visto"] = max(b["_visto"], agora + BUFF_FOLGA_PAUSA)
             ativo = agora - b["_visto"] < BUFF_TOLERANCIA
@@ -887,9 +923,22 @@ class Overlay:
                 # acabou: só avisa se não avisou há pouco que estava acabando
                 if agora - b.get("_avisou_em", -99.0) > 5:
                     self.avisar("buff", b)
+            if usar_rede and not rede.aid and r and r[0] >= LIMIAR_BUFF:
+                # buff na tela: quem recebeu ele pela rede agora há pouco = você (ver confirmar_aid)
+                rede.confirmar_aid(ids, r[1], forte=not b["_ativo"])
             b["_ativo"] = ativo
-            dur = b.get("duracao")
-            if ativo and dur and r and r[0] >= LIMIAR_BUFF and len(r) > 4:
+            b["_rede"] = rede_on
+            if rede_on:
+                _q, _l, total, fim = ev
+                if total:
+                    b["_dur_rede"] = total
+                d = total or b.get("duracao")
+                if fim and d:
+                    if fim - d > b["_desde"] + 1.0:  # renovado: volta a avisar
+                        b["_avisou"] = False
+                    b["_desde"] = fim - d
+            dur = b.get("_dur_rede") or b.get("duracao")
+            if ativo and dur and not rede_on and r and r[0] >= LIMIAR_BUFF and len(r) > 4:
                 self._acertar_pelo_relogio(b, r[1], r[4], dur)
             if ativo and dur and not b.get("_avisou"):
                 resta = dur - (agora - b["_desde"])
@@ -1504,14 +1553,16 @@ class Overlay:
         if not ativo:
             self._alerta_buff(c, x0, y0, T, m, agora)
             return True
+        dur = bf.get("_dur_rede") or bf.get("duracao")
+        resta = dur - (agora - bf["_desde"]) if dur else None
+        # verde = ativo; vermelho nos últimos 10% do tempo (está acabando)
+        cor_borda = "#ff5555" if resta is not None and resta <= dur * BUFF_FINAL else "#22c55e"
         if self.estilo == "minimalista":
             ret_arred(c, x0 + T * 0.3, y0 + T + 3, x0 + T * 0.7, y0 + T + 3 + m["barra"],
-                      m["barra"] / 2, fill="#22c55e", outline="")     # tracinho verde = ativo
+                      m["barra"] / 2, fill=cor_borda, outline="")     # tracinho = ativo
         else:
-            self._borda(c, x0, y0, T, m, "#22c55e", 2)
-        dur = bf.get("duracao")
+            self._borda(c, x0, y0, T, m, cor_borda, 2)
         if dur:
-            resta = dur - (agora - bf["_desde"])
             if resta > 0:
                 txt = f"{int(resta // 60)}m" if resta >= 60 else f"{math.ceil(resta)}"
                 cor = "#ff5555" if resta <= self.L["aviso_vermelho_s"] else "#ffffff"

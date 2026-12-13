@@ -42,6 +42,7 @@ class AbaBuffs:
                   ).pack(side="left", padx=4)
         self.lbl_area = ttk.Label(barra, style="Dica.TLabel")
         self.lbl_area.pack(side="left", padx=8)
+        self._montar_rede(f)
         ttk.Label(f, style="Dica.TLabel", wraplength=760, justify="left",
                   text="O programa usa os ícones oficiais do jogo (todas as versões, ex.: os 7 "
                        "elementos da Brisa Leve) e acha o buff na tela quando ele estiver ativo. "
