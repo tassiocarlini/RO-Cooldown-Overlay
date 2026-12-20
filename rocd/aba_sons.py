@@ -89,7 +89,8 @@ class AbaSons:
         fi.pack(fill="both", expand=True)
         ttk.Label(fi, style="Dica.TLabel", wraplength=440, justify="left",
                   text=f"\"{PADRAO}\" usa o som padrão ao lado. \"{SEM_SOM}\" deixa a skill ou o "
-                       "buff mudo.").pack(anchor="w", padx=8, pady=(6, 4))
+                       "buff mudo. Nos buffs, \"Ao receber\" toca quando você ganha o buff."
+                  ).pack(anchor="w", padx=8, pady=(6, 4))
         self.lista_sons = self.lista_rolavel(fi, padx=6, pady=(0, 6))
         self.lista_sons.columnconfigure(1, weight=1)     # o nome estica
         self.abas.bind("<<NotebookTabChanged>>", lambda _e: self.montar_sons()
@@ -124,8 +125,10 @@ class AbaSons:
             ttk.Label(self.lista_sons, style="Dica.TLabel",
                       text="Adicione skills e buffs nas abas Skills ofensivas e Buffs.").grid(
                 row=0, column=0, padx=6, pady=10, sticky="w")
-        for r, (tipo, item) in enumerate(itens):
-            self.cartao(self.lista_sons, r, 5)
+        r = -1
+        for tipo, item in itens:
+            r += 1
+            fundo = self.cartao(self.lista_sons, r, 5)
             img = (item.get("_visual") or item.get("_ref_full") if tipo == "skill" else
                    (item.get("_visuais") or item.get("_imgs") or [None])[0])
             if img is not None:
@@ -150,6 +153,25 @@ class AbaSons:
             self.dica(self.bt(self.lista_sons, "", "play", lambda i=item, t=tipo: self._testar_item(i, t),
                               fundo="Cartao"),
                       "Testar o som desta skill/buff.").grid(row=r, column=4, padx=(2, 8), pady=6)
+            if tipo == "buff":
+                # 2ª linha do cartão: som ao receber o buff (ex.: o bardo deu o Banquete)
+                fundo.grid_configure(rowspan=2)
+                r += 1
+                ttk.Label(self.lista_sons, text="Ao receber", style="Cartao.Dica.TLabel").grid(
+                    row=r, column=1, columnspan=2, padx=4, sticky="e")
+                ganho = item.get("som_ganho")
+                var_g = tk.StringVar(value=sons.nome(ganho) if sons.existe(ganho) else SEM_SOM)
+                item["_var_som_ganho"] = var_g
+                cb = ttk.Combobox(self.lista_sons, textvariable=var_g, state="readonly", width=13,
+                                  values=opcoes, style="Cartao.TCombobox")
+                cb.grid(row=r, column=3, padx=4, pady=(0, 6))
+                cb.bind("<<ComboboxSelected>>", lambda _e, i=item, v=var_g: self._on_som_ganho(i, v))
+                self.dica(cb, "Toca quando você recebe este buff ou ele é renovado "
+                              f"(ex.: o bardo deu o Banquete). \"{SEM_SOM}\" = não avisa.")
+                self.dica(self.bt(self.lista_sons, "", "play",
+                                  lambda i=item: self._testar_ganho(i), fundo="Cartao"),
+                          "Testar o som ao receber este buff.").grid(
+                    row=r, column=4, padx=(2, 8), pady=(0, 6))
 
         for wdg in self.lista_meus.winfo_children():
             wdg.destroy()
@@ -194,6 +216,21 @@ class AbaSons:
             item["som"] = self.overlay.sons.opcoes().get(escolha)
         self.salvar_depois()
         self._testar_item(item, tipo)
+
+    def _on_som_ganho(self, item, var):
+        chave = self.overlay.sons.opcoes().get(var.get())
+        if chave:
+            item["som_ganho"] = chave
+        else:
+            item.pop("som_ganho", None)
+        self.salvar_depois()
+        self.overlay.preparar_sons()
+        self._testar_ganho(item)
+
+    def _testar_ganho(self, item):
+        som = item.get("som_ganho")
+        if som:
+            self.overlay.sons.tocar(som, self.perfil["layout"].get("som_volume", 70), forcar=True)
 
     def _testar_item(self, item, tipo):
         L = self.perfil["layout"]

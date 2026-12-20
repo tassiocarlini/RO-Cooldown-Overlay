@@ -10,7 +10,7 @@ import traceback
 from PIL import Image, ImageEnhance, ImageTk
 
 from .config import (BARRA_H, BUFF_FOLGA_PAUSA, BUFF_TOLERANCIA, COR_PAINEL, COR_TRANSPARENTE, ESCALAS_BUFF,
-    ESCALAS_DP, JANELA_GRUPO, LIMIAR_ACHADO, LIMIAR_ACHADO_DP, LIMIAR_BUFF, LIMIAR_BUFF_SITE,
+    ESCALAS_DP, GANHO_CARENCIA, GANHO_INTERVALO, JANELA_GRUPO, LIMIAR_ACHADO, LIMIAR_ACHADO_DP, LIMIAR_BUFF, LIMIAR_BUFF_SITE,
     LIMIAR_OFICIAL, LIMIAR_PERDIDO, TRANSPARENCIA_MAX, cv2, np, registrar)
 from .janelas import (WDA_EXCLUDEFROMCAPTURE, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WS_EX_TRANSPARENT, hwnd_de, janela_no_ponto, Jogo, mudar_estilo, nova_captura, user32)
@@ -192,6 +192,8 @@ class Overlay:
                 for chave_efst, eid in bf.get("efst") or []:
                     if not self.painel.icone_buff(eid):
                         self._pedir_icone(eid, "status", id(bf), chave_efst)
+        # buffs que já estavam ativos ao abrir/recarregar o perfil não tocam o "ao receber"
+        self._carregado_em = time.monotonic()
         # personagem da rede: só troca quando muda de perfil. Este método roda de novo no meio da
         # sessão (ícone novo, etc.) e não pode apagar o personagem que acabou de ser reconhecido.
         rede = self.painel.rede
@@ -919,6 +921,7 @@ class Overlay:
                 b["_desde"] = b["_visto"]
                 b["_avisou"] = False
                 b["_relogio"] = []
+                self.avisar_ganho(b, agora)
             elif b["_ativo"] and not ativo and pode_ler:
                 # acabou: só avisa se não avisou há pouco que estava acabando
                 if agora - b.get("_avisou_em", -99.0) > 5:
@@ -936,6 +939,7 @@ class Overlay:
                 if fim and d:
                     if fim - d > b["_desde"] + 1.0:  # renovado: volta a avisar
                         b["_avisou"] = False
+                        self.avisar_ganho(b, agora)
                     b["_desde"] = fim - d
             dur = b.get("_dur_rede") or b.get("duracao")
             if ativo and dur and not rede_on and r and r[0] >= LIMIAR_BUFF and len(r) > 4:
@@ -960,6 +964,7 @@ class Overlay:
             return
         if ini > b["_desde"]:                          # renovado: conta de novo e volta a avisar
             b["_avisou"] = False
+            self.avisar_ganho(b, quando)
         b["_desde"] = ini
 
     def _buffs_em_pausa(self, agora, pode_ler):
@@ -992,6 +997,16 @@ class Overlay:
             return                            # som próprio (se foi apagado, toca o padrão)
         self.sons.tocar(L.get("som_skill" if tipo == "skill" else "som_buff"), vol)
 
+    def avisar_ganho(self, b, agora):
+        """Toca o som "ao receber" do buff (ganhou ou renovou), se a pessoa escolheu um."""
+        som = b.get("som_ganho")
+        if (not som or not self.ativo or not self.jogo_ok
+                or agora - getattr(self, "_carregado_em", -99.0) < GANHO_CARENCIA
+                or agora - b.get("_ganho_em", -99.0) < GANHO_INTERVALO):
+            return
+        b["_ganho_em"] = agora
+        self.sons.tocar(som, self.L.get("som_volume", 70), forcar=True)
+
     def preparar_sons(self):
         """Abre de antemão os sons que este perfil usa."""
         if not self.perfil:
@@ -999,7 +1014,8 @@ class Overlay:
         L = self.L
         self.sons.preparar([L.get("som_skill"), L.get("som_buff")] +
                            [i.get("som") for i in self.skills + self.buffs
-                            if isinstance(i.get("som"), str)])
+                            if isinstance(i.get("som"), str)] +
+                           [b.get("som_ganho") for b in self.buffs if b.get("som_ganho")])
 
     def set_mover(self, ligado):
         self.mover = ligado
@@ -1564,7 +1580,7 @@ class Overlay:
             self._borda(c, x0, y0, T, m, cor_borda, 2)
         if dur:
             if resta > 0:
-                txt = f"{int(resta // 60)}m" if resta >= 60 else f"{math.ceil(resta)}"
+                txt = f"{int(resta // 60)}m" if resta >= 1000 else f"{math.ceil(resta)}"
                 cor = "#ff5555" if resta <= self.L["aviso_vermelho_s"] else "#ffffff"
                 texto_contorno(c, x0 + T / 2, y0 + T / 2, txt, fonte, cor)
         return True

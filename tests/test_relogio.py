@@ -45,12 +45,27 @@ def test_buff_que_ja_estava_ativo_ganha_o_comeco_certo():
 
 
 def test_buff_renovado_volta_a_contar_e_a_avisar():
-    ov = SimpleNamespace()
+    ganhos = []
+    ov = SimpleNamespace(avisar_ganho=lambda b, t: ganhos.append(t))
     b = buff_ativo(0.0)
     for t in (900.0, 900.3, 900.6):                       # renovou aos 15 min: véu no começo
         Overlay._acertar_pelo_relogio(ov, b, t, (0.0, 50.0), DUR)
     assert b["_desde"] == pytest.approx(900.3, abs=1)
     assert b["_avisou"] is False
+    assert ganhos == [900.6]                              # som "ao receber" uma vez
+
+
+def test_som_ao_receber_respeita_carencia_e_intervalo():
+    tocou = []
+    ov = SimpleNamespace(ativo=True, jogo_ok=True, _carregado_em=100.0, L={},
+                         sons=SimpleNamespace(tocar=lambda s, v, forcar=False: tocou.append(s)))
+    b = {"som_ganho": "sino"}
+    Overlay.avisar_ganho(ov, b, 102.0)                    # logo ao abrir: buff que já estava
+    Overlay.avisar_ganho(ov, b, 110.0)
+    Overlay.avisar_ganho(ov, b, 111.0)                    # repetido logo em seguida
+    Overlay.avisar_ganho(ov, b, 120.0)
+    Overlay.avisar_ganho(ov, {}, 130.0)                   # buff sem som escolhido
+    assert tocou == ["sino", "sino"]
 
 
 def test_leitura_repetida_ou_sem_borda_nao_conta():

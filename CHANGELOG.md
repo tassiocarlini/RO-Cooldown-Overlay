@@ -1,5 +1,10 @@
 # Mudanças
 
+## v1.0.47
+- Novo: som ao receber um buff. Na aba Sons, cada buff tem a linha "Ao receber": escolha um som e ele toca quando você ganha o buff ou ele é renovado (ex.: o bardo deu o Banquete). Vem desligado ("Sem som") em todos os buffs.
+- Com o "Tempo exato pela rede" ligado, a renovação é percebida na hora; só pela tela, ela é percebida quando o relógio do ícone volta ao começo (pode levar alguns segundos).
+- Não toca pelos buffs que já estavam ativos ao abrir o programa ou trocar de perfil, nem mais de uma vez em 3 s para o mesmo buff.
+
 ## v1.0.46
 - Novo: tempo exato dos buffs pela rede, no topo da aba Buffs ("Ler o tempo dos buffs pelos pacotes do jogo"). Ligado, o programa lê o aviso que o servidor do jogo manda quando um buff começa (com a duração em milissegundos) e o tempo no ícone fica exato, sem depender da coluna "Duração" nem do relógio do ícone. Só escuta: não envia nada e não mexe no jogo. Vem desligado.
 - Só olha os buffs da sua lista e só do seu personagem; o resto (chat, outros jogadores, monstros) é descartado sem ser guardado. O personagem é reconhecido sozinho quando um buff da lista aparece na tela e chega pela rede ao mesmo tempo (ou ao trocar de mapa) e fica salvo no perfil. Botão "Reconhecer de novo" se trocar de personagem.
